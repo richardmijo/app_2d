@@ -90,6 +90,8 @@ class _VirtualMirrorPageState extends State<VirtualMirrorPage> {
   // Smoothing variables
   PoseLandmark? _lastLeftShoulder;
   PoseLandmark? _lastRightShoulder;
+  PoseLandmark? _lastLeftHip;
+  PoseLandmark? _lastRightHip;
 
   // Smoothing Factor (0.0 = no new data, 1.0 = no smoothing)
   // 0.2 means we take 20% of the new position and 80% of the old (Very smooth, slow)
@@ -116,7 +118,7 @@ class _VirtualMirrorPageState extends State<VirtualMirrorPage> {
           var newRight = pose.landmarks[PoseLandmarkType.rightShoulder];
 
           if (newLeft != null && newRight != null) {
-            // Apply Smoothing
+            // Smooth Shoulders
             if (_lastLeftShoulder != null) {
               newLeft = _smoothLandmark(
                 _lastLeftShoulder!,
@@ -131,12 +133,34 @@ class _VirtualMirrorPageState extends State<VirtualMirrorPage> {
                 _smoothingFactor,
               );
             }
-
             _lastLeftShoulder = newLeft;
             _lastRightShoulder = newRight;
 
+            // Process Hips if available
+            var newLeftHip = pose.landmarks[PoseLandmarkType.leftHip];
+            var newRightHip = pose.landmarks[PoseLandmarkType.rightHip];
+
+            if (newLeftHip != null && newRightHip != null) {
+              if (_lastLeftHip != null) {
+                newLeftHip = _smoothLandmark(
+                  _lastLeftHip!,
+                  newLeftHip,
+                  _smoothingFactor,
+                );
+              }
+              if (_lastRightHip != null) {
+                newRightHip = _smoothLandmark(
+                  _lastRightHip!,
+                  newRightHip,
+                  _smoothingFactor,
+                );
+              }
+              _lastLeftHip = newLeftHip;
+              _lastRightHip = newRightHip;
+            }
+
             setState(() {
-              // Trigger rebuild with new landmarks
+              // Trigger rebuild
             });
           }
         }
@@ -213,6 +237,8 @@ class _VirtualMirrorPageState extends State<VirtualMirrorPage> {
               painter: ShirtOverlayPainter(
                 leftShoulder: _lastLeftShoulder,
                 rightShoulder: _lastRightShoulder,
+                leftHip: _lastLeftHip,
+                rightHip: _lastRightHip,
                 imageSize: Size(
                   _cameraImage!.width.toDouble(),
                   _cameraImage!.height.toDouble(),
